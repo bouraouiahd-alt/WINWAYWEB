@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WinWay — Connexion Gestionnaire</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <style>
+    .auth-wrap { padding:30px 20px; display:flex; align-items:center; justify-content:center; min-height:100vh; background:var(--bg); }
+    .auth-header { text-align:center; margin-bottom:24px; }
+    .auth-avatar { width:50px; height:50px; background:var(--green); border-radius:50%; display:inline-flex; align-items:center; justify-content:center; color:#fff; font-size:22px; font-family:'Sora',sans-serif; font-weight:700; margin-bottom:12px; }
+    .auth-header h2 { font-size:22px; margin-bottom:4px; }
+    .auth-header p { color:var(--text-muted); font-size:14px; }
+    .card { width:100%; max-width:440px; }
+    .options-row { display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; font-size:13px; }
+    .options-row label { display:flex; align-items:center; gap:6px; cursor:pointer; }
+    .options-row input[type="checkbox"] { accent-color: var(--green); }
+    .bottom-link { text-align:center; font-size:13px; color:var(--text-muted); margin-top:16px; }
+    .manager-badge { background:rgba(22,163,74,0.1); border:1px solid rgba(22,163,74,0.3); border-radius:var(--radius-sm); padding:10px 14px; text-align:center; margin-bottom:20px; font-size:13px; color:var(--green-dark); }
+  </style>
+</head>
+<body>
+<div class="auth-wrap">
+  <div class="card">
+    <div class="auth-header">
+      <div class="auth-avatar">🏪</div>
+      <h2>Bon retour !</h2>
+      <p>Connectez-vous à votre compte gestionnaire</p>
+    </div>
+
+    <div class="manager-badge">🔐 Accès réservé aux gestionnaires</div>
+
+    <div id="alert-box"></div>
+
+    <form id="login-form">
+      <div class="form-group">
+        <span class="icon">✉️</span>
+        <input type="email" id="email" placeholder="Email professionnel" required />
+      </div>
+
+      <div class="form-group">
+        <span class="icon">🔒</span>
+        <input type="password" id="password" placeholder="Mot de passe" required />
+        <button type="button" class="toggle-pw" onclick="togglePw('password',this)">👁️</button>
+      </div>
+
+      <div class="options-row">
+        <label>
+          <input type="checkbox" id="remember" />
+          Se souvenir de moi
+        </label>
+        <a href="register_manager.html" class="link-text" style="font-size:13px;">Mot de passe oublié ?</a>
+      </div>
+
+      <button type="submit" class="btn btn-primary" id="login-btn">Se connecter</button>
+    </form>
+
+    <p class="bottom-link">
+      Pas encore de compte ?
+      <a href="register_manager.html" class="link-text">S'inscrire</a>
+    </p>
+  </div>
+</div>
+
+<script type="module">
+  import {
+    auth, db,
+    signInWithEmailAndPassword,
+    collection, query, where, getDocs,
+    showAlert, setLoading, goTo
+  } from "../js/firebase.js";
+
+  window.togglePw = (id, btn) => {
+    const inp = document.getElementById(id);
+    inp.type = inp.type === "password" ? "text" : "password";
+    btn.textContent = inp.type === "password" ? "👁️" : "🙈";
+  };
+
+  document.getElementById("login-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const email = document.getElementById("email").value.trim();
+    const pw    = document.getElementById("password").value;
+
+    setLoading("login-btn", true);
+    try {
+      // Check gestionnaire collection
+      const q = query(collection(db, "gestionnaire"), where("email", "==", email));
+      const snap = await getDocs(q);
+
+      if (snap.empty) {
+        setLoading("login-btn", false);
+        return showAlert("alert-box", "Accès refusé : vous n'êtes pas un gestionnaire.");
+      }
+
+      await signInWithEmailAndPassword(auth, email, pw);
+      goTo("location_permission_gest.html");
+    } catch (err) {
+      setLoading("login-btn", false);
+      const msg = {
+        "auth/user-not-found":     "Aucun compte associé à cet email.",
+        "auth/wrong-password":     "Mot de passe incorrect.",
+        "auth/invalid-email":      "Adresse email invalide.",
+        "auth/too-many-requests":  "Trop de tentatives. Réessayez plus tard.",
+        "auth/invalid-credential": "Email ou mot de passe incorrect.",
+      };
+      showAlert("alert-box", msg[err.code] || "Une erreur est survenue.");
+    }
+  });
+</script>
+</body>
+</html>

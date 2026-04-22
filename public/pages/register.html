@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WinWay — Inscription</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <style>
+    .auth-wrap { padding: 30px 20px; display:flex; align-items:center; justify-content:center; min-height:100vh; background: var(--bg); }
+    .auth-header { text-align: center; margin-bottom: 24px; }
+    .auth-avatar { width:50px; height:50px; background:var(--green); border-radius:50%; display:inline-flex; align-items:center; justify-content:center; color:#fff; font-size:22px; font-family:'Sora',sans-serif; font-weight:700; margin-bottom:12px; }
+    .auth-header h2 { font-size:22px; margin-bottom:4px; }
+    .auth-header p { color:var(--text-muted); font-size:14px; }
+    .card { width:100%; max-width:480px; }
+    .social-row { display:flex; gap:10px; }
+    .bottom-link { text-align:center; font-size:13px; color:var(--text-muted); margin-top:16px; }
+  </style>
+</head>
+<body>
+<div class="auth-wrap">
+  <div class="card">
+    <div class="auth-header">
+      <div class="auth-avatar">W</div>
+      <h2>Créer un compte</h2>
+      <p>Rejoignez WinWay aujourd'hui</p>
+    </div>
+
+    <div id="alert-box"></div>
+
+    <form id="register-form">
+
+      <div class="form-group">
+        <span class="icon">👤</span>
+        <input type="text" id="name" placeholder="Nom complet" required />
+      </div>
+
+      <div class="form-group">
+        <span class="icon">📞</span>
+        <input type="tel" id="phone" placeholder="Téléphone (8 chiffres)" maxlength="8" required />
+      </div>
+
+      <div class="form-group">
+        <span class="icon">✉️</span>
+        <input type="email" id="email" placeholder="Email" required />
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <span class="icon">🔒</span>
+          <input type="password" id="password" placeholder="Mot de passe" required />
+          <button type="button" class="toggle-pw" onclick="togglePw('password',this)">👁️</button>
+        </div>
+        <div class="form-group">
+          <span class="icon">🔒</span>
+          <input type="password" id="confirm" placeholder="Confirmer" required />
+          <button type="button" class="toggle-pw" onclick="togglePw('confirm',this)">👁️</button>
+        </div>
+      </div>
+
+      <div class="checkbox-row">
+        <input type="checkbox" id="terms" required />
+        <label for="terms">
+          J'accepte les <a href="#">conditions d'utilisation</a> et la
+          <a href="#">politique de confidentialité</a>
+        </label>
+      </div>
+
+      <button type="submit" class="btn btn-primary" id="submit-btn">S'inscrire</button>
+    </form>
+
+    <div class="divider">Ou s'inscrire avec</div>
+
+    <div class="social-row">
+      <button class="btn-social" id="google-btn" type="button">
+        <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" style="width:18px;vertical-align:middle;margin-right:6px;" />
+        Google
+      </button>
+      <button class="btn-social" type="button" onclick="alert('Facebook bientôt disponible')">
+        🔵 Facebook
+      </button>
+    </div>
+
+    <p class="bottom-link">
+      Vous avez déjà un compte ?
+      <a href="login.html" class="link-text">Se connecter</a>
+    </p>
+  </div>
+</div>
+
+<script type="module">
+  import {
+    auth, db, googleProvider,
+    createUserWithEmailAndPassword, signInWithPopup,
+    doc, setDoc, serverTimestamp,
+    showAlert, setLoading, goTo
+  } from "../js/firebase.js";
+
+  // ---- Toggle password ----
+  window.togglePw = (id, btn) => {
+    const inp = document.getElementById(id);
+    inp.type = inp.type === "password" ? "text" : "password";
+    btn.textContent = inp.type === "password" ? "👁️" : "🙈";
+  };
+
+  // ---- Validation ----
+  function validate() {
+    const name  = document.getElementById("name").value.trim();
+    const phone = document.getElementById("phone").value.trim();
+    const email = document.getElementById("email").value.trim();
+    const pw    = document.getElementById("password").value;
+    const conf  = document.getElementById("confirm").value;
+    const terms = document.getElementById("terms").checked;
+
+    if (!name)  return "Le nom est obligatoire";
+    if (!/^[a-zA-ZÀ-ÿ\s]+$/.test(name)) return "Nom invalide";
+    if (!/^\d{8}$/.test(phone)) return "Le téléphone doit contenir 8 chiffres";
+    if (!email.endsWith("@gmail.com") && !email.endsWith("@yahoo.fr"))
+      return "Email invalide (gmail.com ou yahoo.fr)";
+    if (pw.length < 6) return "Mot de passe : minimum 6 caractères";
+    if (pw !== conf)  return "Les mots de passe ne correspondent pas";
+    if (!terms) return "Veuillez accepter les conditions d'utilisation";
+    return null;
+  }
+
+  // ---- Form Submit ----
+  document.getElementById("register-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const err = validate();
+    if (err) return showAlert("alert-box", err);
+
+    const email = document.getElementById("email").value.trim();
+    const pw    = document.getElementById("password").value;
+
+    setLoading("submit-btn", true);
+    try {
+      const cred = await createUserWithEmailAndPassword(auth, email, pw);
+      await setDoc(doc(db, "User normal", cred.user.uid), {
+        name:      document.getElementById("name").value.trim(),
+        email,
+        phone:     document.getElementById("phone").value.trim(),
+        role:      "user",
+        createdAt: serverTimestamp(),
+      });
+      goTo("location_permission.html");
+    } catch (err) {
+      setLoading("submit-btn", false);
+      const msg = {
+        "auth/email-already-in-use": "Cet email est déjà utilisé.",
+        "auth/weak-password": "Mot de passe trop faible.",
+      };
+      showAlert("alert-box", msg[err.code] || err.message);
+    }
+  });
+
+  // ---- Google Sign-in ----
+  document.getElementById("google-btn").addEventListener("click", async () => {
+    try {
+      await signInWithPopup(auth, googleProvider);
+      goTo("location_permission.html");
+    } catch (err) {
+      showAlert("alert-box", "Connexion Google échouée : " + err.message);
+    }
+  });
+</script>
+</body>
+</html>

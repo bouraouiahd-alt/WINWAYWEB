@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WinWay — Détails</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <style>
+    body { background: var(--bg); }
+    .appbar { position: sticky; top:0; z-index:100; }
+    .appbar-actions { display:flex; align-items:center; gap:4px; }
+    .page-content { padding:16px 16px 80px; max-width:520px; margin:0 auto; }
+
+    .status-box {
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 18px;
+      border: 2px solid;
+    }
+    .status-box .status-label { font-weight:700; font-size:18px; margin-bottom:6px; }
+    .status-box .update-row { display:flex; align-items:center; gap:6px; font-size:12px; color:var(--text-muted); margin-top:8px; }
+
+    .place-header { display:flex; align-items:center; gap:14px; margin-bottom:20px; }
+    .place-icon-box { width:48px; height:48px; border-radius:14px; display:flex; align-items:center; justify-content:center; font-size:22px; flex-shrink:0; }
+
+    .action-row { display:flex; gap:10px; margin-bottom:24px; }
+    .action-row .btn { flex:1; }
+
+    .section-title { font-size:15px; font-weight:700; margin-bottom:12px; font-family:'Sora',sans-serif; }
+
+    .tips-card { background:#fff; border-radius:var(--radius-sm); border:1px solid var(--border); overflow:hidden; }
+    .tip-row { display:flex; align-items:flex-start; gap:12px; padding:14px; border-bottom:1px solid var(--border); }
+    .tip-row:last-child { border-bottom:none; }
+    .tip-row .tip-icon { font-size:20px; }
+    .tip-title { font-weight:600; font-size:14px; }
+    .tip-sub { font-size:12px; color:var(--text-muted); margin-top:2px; }
+
+    /* Notification modal */
+    .notif-modal { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.4); z-index:600; align-items:center; justify-content:center; }
+    .notif-modal.open { display:flex; }
+    .notif-box { background:#fff; border-radius:var(--radius); padding:24px; width:90%; max-width:380px; box-shadow:0 8px 32px rgba(0,0,0,0.15); }
+    .notif-box h3 { margin-bottom:10px; font-size:17px; }
+    .notif-box p { font-size:14px; color:var(--text-muted); line-height:1.6; }
+    .notif-close { margin-top:16px; width:100%; }
+
+    /* Chatbot modal */
+    .chat-modal { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.4); z-index:600; align-items:flex-end; justify-content:center; }
+    .chat-modal.open { display:flex; }
+    .chat-box { background:#fff; border-radius:20px 20px 0 0; padding:20px; width:100%; max-width:520px; }
+    .chat-box h3 { text-align:center; margin-bottom:12px; font-size:16px; }
+  </style>
+</head>
+<body>
+
+<!-- AppBar (color updated by JS) -->
+<div class="appbar" id="appbar">
+  <button class="back-btn" onclick="history.back()">‹</button>
+  <h2 id="page-title">Chargement...</h2>
+  <div class="appbar-actions">
+    <button class="notif-btn" id="notif-btn" onclick="openNotif()" style="background:none;border:none;color:#fff;font-size:22px;cursor:pointer;position:relative;">
+      🔔
+      <span class="notif-dot" id="notif-dot" style="display:none">1</span>
+    </button>
+  </div>
+</div>
+
+<!-- Content -->
+<div class="page-content" id="content">
+  <div style="text-align:center;padding:40px"><div class="spinner" style="border-color:rgba(22,163,74,0.2);border-top-color:var(--green);width:40px;height:40px;border-width:4px;margin:0 auto"></div></div>
+</div>
+
+<!-- FAB Chatbot -->
+<button class="fab" id="chat-fab" onclick="openChat()" style="background:var(--green)">💬</button>
+
+<!-- Notification Modal -->
+<div class="notif-modal" id="notif-modal">
+  <div class="notif-box">
+    <h3>📢 Signalement du gestionnaire</h3>
+    <p id="notif-text">Aucun signalement pour cet établissement.</p>
+    <button class="btn btn-primary notif-close" onclick="closeNotif()">Fermer</button>
+  </div>
+</div>
+
+<!-- Chatbot Modal -->
+<div class="chat-modal" id="chat-modal">
+  <div class="chat-box">
+    <h3>Chatbot WinWay 🤖</h3>
+    <div class="chat-messages" id="chat-messages"></div>
+    <div class="chat-input-row">
+      <input type="text" id="chat-input" placeholder="Pose ta question..." />
+      <button class="chat-send-btn" onclick="sendMsg()">➤</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+  import {
+    db, doc, onSnapshot,
+    statusColor, statusLabel, getParam
+  } from "../js/firebase.js";
+
+  const placeId = getParam("id");
+  if (!placeId) { window.location.href = "map.html"; }
+
+  let placeData = null;
+
+  // ---- Real-time listener ----
+  onSnapshot(doc(db, "places", placeId), (snap) => {
+    if (!snap.exists()) {
+      document.getElementById("content").innerHTML = "<p style='text-align:center;padding:40px;color:var(--text-muted)'>Établissement introuvable.</p>";
+      return;
+    }
+
+    placeData = snap.data();
+    render(placeData, placeId);
+  });
+
+  function render(data, id) {
+    const status = data.status || "faible";
+    const color  = statusColor(status);
+    const label  = statusLabel(status);
+    const name   = data.name || id;
+    const count  = data.counter ?? 0;
+    const hasProblem = data.problem && data.problem.trim() !== "" && data.problem !== "Aucun signal";
+
+    // AppBar
+    document.getElementById("appbar").style.background = color;
+    document.getElementById("page-title").textContent = name;
+    document.getElementById("chat-fab").style.background = color;
+
+    // Notif dot
+    const dot = document.getElementById("notif-dot");
+    dot.style.display = hasProblem ? "flex" : "none";
+
+    // Notif text
+    document.getElementById("notif-text").textContent =
+      hasProblem ? `📢 ${data.problem}` : "Aucun signalement pour cet établissement.";
+
+    // Content
+    document.getElementById("content").innerHTML = `
+      <div class="place-header">
+        <div class="place-icon-box" style="background:${color}20">
+          <span style="font-size:24px">📍</span>
+        </div>
+        <div>
+          <div style="font-size:18px;font-weight:700;font-family:'Sora',sans-serif">${name}</div>
+          <div style="font-size:13px;color:var(--text-muted)">${data.type || "Établissement"}</div>
+        </div>
+      </div>
+
+      <div class="status-box" style="border-color:${color};background:${color}10">
+        <div style="font-size:13px;color:var(--text-muted)">Statut actuel</div>
+        <div class="status-label" style="color:${color}">${label}</div>
+        <div style="font-size:14px;margin-top:4px">
+          👥 <b>${count}</b> personnes actuellement
+        </div>
+        <div class="update-row">⏱️ Mise à jour : temps réel</div>
+      </div>
+
+      <div class="action-row">
+        <button class="btn btn-primary" onclick="alert('Itinéraire bientôt disponible')">🗺️ Itinéraire</button>
+        <button class="btn btn-outline" onclick="alert('Favoris bientôt disponible')">⭐ Favoris</button>
+      </div>
+
+      <p class="section-title">Informations utiles</p>
+
+      <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:24px">
+        ${infoCard("🕐", "Horaires", "8h – 17h", color)}
+        ${infoCard("📞", "Contact", "+216 XX XXX XXX", color)}
+        ${infoCard("🛠️", "Services", "Retraits, Dépôts, Virements", color)}
+      </div>
+
+      <p class="section-title">Conseils pour éviter l'attente</p>
+      <div class="tips-card">
+        <div class="tip-row">
+          <span class="tip-icon">⏰</span>
+          <div>
+            <div class="tip-title">Meilleurs horaires</div>
+            <div class="tip-sub">Matin (8h – 10h) ou après-midi tardif</div>
+          </div>
+        </div>
+        <div class="tip-row">
+          <span class="tip-icon">📅</span>
+          <div>
+            <div class="tip-title">Jours à éviter</div>
+            <div class="tip-sub">Lundi et lendemains de jours fériés</div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function infoCard(icon, title, sub, color) {
+    return `
+      <div class="info-card" style="background:#fff;border:1px solid ${color}30">
+        <span class="ic-icon">${icon}</span>
+        <div>
+          <div class="ic-title" style="color:${color}">${title}</div>
+          <div class="ic-sub">${sub}</div>
+        </div>
+      </div>`;
+  }
+
+  // ---- Notification ----
+  window.openNotif  = () => document.getElementById("notif-modal").classList.add("open");
+  window.closeNotif = () => document.getElementById("notif-modal").classList.remove("open");
+
+  // ---- Chatbot ----
+  window.openChat = () => {
+    document.getElementById("chat-modal").classList.add("open");
+    if (!document.getElementById("chat-messages").children.length) {
+      appendMsg("bot", "Bonjour ! Je suis le chatbot WinWay 🤖 Comment puis-je vous aider ?");
+    }
+  };
+  window.closeChat = () => document.getElementById("chat-modal").classList.remove("open");
+
+  // Close modals on overlay click
+  document.getElementById("notif-modal").addEventListener("click", (e) => {
+    if (e.target === e.currentTarget) closeNotif();
+  });
+  document.getElementById("chat-modal").addEventListener("click", (e) => {
+    if (e.target === e.currentTarget) closeChat();
+  });
+
+  function appendMsg(role, text) {
+    const div = document.createElement("div");
+    div.className = `chat-msg ${role}`;
+    div.textContent = text;
+    const msgs = document.getElementById("chat-messages");
+    msgs.appendChild(div);
+    msgs.scrollTop = msgs.scrollHeight;
+  }
+
+  window.sendMsg = () => {
+    const inp = document.getElementById("chat-input");
+    const q = inp.value.trim();
+    if (!q) return;
+    appendMsg("user", q);
+    inp.value = "";
+
+    const ql = q.toLowerCase();
+    const count = placeData?.counter ?? 0;
+    let reply;
+
+    if (ql.includes("combien") || ql.includes("personne") || ql.includes("nombre")) {
+      reply = `Il y a actuellement ${count} personnes dans cet établissement.`;
+    } else if (ql.includes("bonjour") || ql.includes("salut") || ql.includes("bonsoir")) {
+      reply = "Bonjour ! Comment puis-je vous aider ?";
+    } else if (ql.includes("plein")) {
+      reply = count > 15 ? "Oui, l'établissement est assez chargé." : "Non, il n'est pas très chargé en ce moment.";
+    } else if (ql.includes("horaire") || ql.includes("heure") || ql.includes("ouvert")) {
+      reply = "L'établissement est ouvert de 8h à 17h.";
+    } else if (ql.includes("attente") || ql.includes("temps")) {
+      const label = placeData ? statusLabel(placeData.status) : "inconnu";
+      reply = `Le statut actuel est : ${label}.`;
+    } else {
+      reply = "Je peux vous indiquer le nombre de personnes, les horaires, ou le statut actuel. 🙂";
+    }
+
+    setTimeout(() => appendMsg("bot", reply), 400);
+  };
+
+  // Send on Enter key
+  document.getElementById("chat-input").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") sendMsg();
+  });
+</script>
+
+</body>
+</html>

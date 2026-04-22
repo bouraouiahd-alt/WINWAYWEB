@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WinWay</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <style>
+    body {
+      background: linear-gradient(160deg, #128140 0%, #0d5c2e 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+
+    .splash-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      animation: fadeIn 0.8s ease forwards;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .logo-box {
+      background: #fff;
+      border-radius: 20px;
+      padding: 20px;
+      margin-bottom: 28px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+    }
+    .logo-box span { font-size: 40px; }
+
+    .brand {
+      font-family: 'Sora', sans-serif;
+      font-size: 42px;
+      font-weight: 800;
+      letter-spacing: -1px;
+    }
+    .brand .win { color: #fff; }
+    .brand .way { color: #facc15; }
+
+    .tagline {
+      color: rgba(255,255,255,0.75);
+      margin-top: 8px;
+      font-size: 15px;
+    }
+
+    .pill {
+      margin-top: 36px;
+      background: rgba(255,255,255,0.15);
+      border: 1px solid rgba(255,255,255,0.25);
+      border-radius: 99px;
+      padding: 10px 22px;
+      color: #fff;
+      font-size: 14px;
+      backdrop-filter: blur(4px);
+    }
+
+    .progress-bar {
+      width: 160px;
+      height: 4px;
+      background: rgba(255,255,255,0.2);
+      border-radius: 99px;
+      margin-top: 48px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: #facc15;
+      border-radius: 99px;
+      animation: fillBar 3s ease forwards;
+    }
+    @keyframes fillBar {
+      from { width: 0%; }
+      to   { width: 100%; }
+    }
+
+    .footer {
+      position: fixed;
+      bottom: 24px;
+      color: rgba(255,255,255,0.45);
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="splash-container">
+    <div class="logo-box">
+      <span>📍</span>
+    </div>
+
+    <div class="brand">
+      <span class="win">Win</span><span class="way">Way</span>
+    </div>
+    <p class="tagline">Gagnez votre temps</p>
+
+    <div class="pill">📍 Réduire la perte de temps en Tunisie 🇹🇳</div>
+
+    <div class="progress-bar">
+      <div class="progress-fill"></div>
+    </div>
+  </div>
+
+  <p class="footer">© 2026 WinWay</p>
+
+  <script>
+    // After 3s, redirect to home choice
+    setTimeout(() => {
+      window.location.href = "home_choice.html";
+    }, 3000);
+  </script>
+</body>
+</html>

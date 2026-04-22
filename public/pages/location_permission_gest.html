@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WinWay — Localisation Gestionnaire</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <style>
+    body { background: #fff; }
+    .perm-wrap {
+      max-width: 420px;
+      margin: 0 auto;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 24px;
+      text-align: center;
+    }
+    .perm-icon { font-size: 90px; margin-bottom: 28px; animation: pulse 2s ease-in-out infinite; }
+    @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.1)} }
+    .perm-wrap h2 { font-size: 24px; margin-bottom: 12px; }
+    .perm-wrap p { color: var(--text-muted); font-size: 15px; line-height: 1.6; margin-bottom: 40px; }
+    .btn-skip { background:none; border:none; color:var(--text-muted); font-size:14px; cursor:pointer; margin-top:14px; font-family:'DM Sans',sans-serif; text-decoration:underline; }
+    .btn-skip:hover { color:var(--text); }
+  </style>
+</head>
+<body>
+<div class="perm-wrap">
+  <div class="perm-icon">📍</div>
+  <h2>Activer la localisation</h2>
+  <p>
+    Nous avons besoin de votre localisation pour vous montrer
+    la carte de gestion de votre établissement.
+  </p>
+
+  <button class="btn btn-primary" id="allow-btn" style="max-width:340px;width:100%">
+    ✅ Autoriser
+  </button>
+  <button class="btn-skip" id="skip-btn">Refuser</button>
+</div>
+
+<script>
+  document.getElementById("allow-btn").addEventListener("click", () => {
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          sessionStorage.setItem("lat", pos.coords.latitude);
+          sessionStorage.setItem("lng", pos.coords.longitude);
+          sessionStorage.setItem("useLocation", "true");
+          window.location.href = "map_gest.html";
+        },
+        () => {
+          sessionStorage.setItem("useLocation", "false");
+          window.location.href = "map_gest.html";
+        }
+      );
+    } else {
+      sessionStorage.setItem("useLocation", "false");
+      window.location.href = "map_gest.html";
+    }
+  });
+
+  document.getElementById("skip-btn").addEventListener("click", () => {
+    sessionStorage.setItem("useLocation", "false");
+    window.location.href = "map_gest.html";
+  });
+</script>
+</body>
+</html>

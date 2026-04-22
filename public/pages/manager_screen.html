@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WinWay — Gestion</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <style>
+    body { background: var(--bg); }
+
+    .appbar { position: sticky; top:0; z-index:100; }
+
+    .page-content {
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 20px 16px 40px;
+    }
+
+    /* ---- Place header card ---- */
+    .place-header-card {
+      background: #fff;
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      box-shadow: var(--shadow);
+      border-left: 5px solid var(--green);
+    }
+    .place-header-card .ph-icon {
+      width: 50px; height: 50px;
+      border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 24px;
+      flex-shrink: 0;
+    }
+    .place-header-card .ph-name {
+      font-size: 18px; font-weight: 700;
+      font-family: 'Sora', sans-serif;
+    }
+    .place-header-card .ph-type {
+      font-size: 13px; color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* ---- Counter box ---- */
+    .counter-card {
+      background: #fff;
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow);
+      text-align: center;
+    }
+    .counter-card .counter-label {
+      font-size: 13px; color: var(--text-muted);
+      margin-bottom: 10px; font-weight: 500;
+    }
+    .counter-display {
+      font-size: 64px;
+      font-weight: 800;
+      font-family: 'Sora', sans-serif;
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+    .counter-subtitle { font-size: 13px; color: var(--text-muted); margin-bottom: 18px; }
+    .counter-btns { display: flex; gap: 12px; justify-content: center; }
+    .counter-btn {
+      width: 52px; height: 52px;
+      border-radius: 50%;
+      border: none;
+      font-size: 28px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .counter-btn:hover { transform: scale(1.1); box-shadow: 0 4px 16px rgba(0,0,0,0.15); }
+    .counter-btn.minus { background: #fee2e2; color: #dc2626; }
+    .counter-btn.plus  { background: #dcfce7; color: #16a34a; }
+    .counter-btn.reset { background: #f1f5f9; color: var(--text-muted); font-size:18px; }
+
+    /* ---- Status section ---- */
+    .section-title {
+      font-size: 15px; font-weight: 700;
+      font-family: 'Sora', sans-serif;
+      margin-bottom: 12px;
+    }
+
+    .status-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .status-option {
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 12px;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.2s;
+      background: #fff;
+    }
+    .status-option:hover { transform: translateY(-2px); }
+    .status-option.selected { border-width: 2px; }
+    .status-option .so-icon { font-size: 28px; margin-bottom: 6px; }
+    .status-option .so-label { font-size: 13px; font-weight: 600; }
+    .status-option .so-desc  { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+    /* ---- Signal section ---- */
+    .signal-card {
+      background: #fff;
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow);
+    }
+    .signal-card textarea {
+      width: 100%;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      font-size: 14px;
+      font-family: 'DM Sans', sans-serif;
+      resize: none;
+      outline: none;
+      transition: border-color 0.2s;
+      line-height: 1.5;
+    }
+    .signal-card textarea:focus { border-color: var(--green); }
+    .signal-card textarea::placeholder { color: var(--grey); }
+
+    .quick-signals {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 10px 0 14px;
+    }
+    .quick-signal-btn {
+      background: var(--bg);
+      border: 1.5px solid var(--border);
+      border-radius: 99px;
+      padding: 6px 14px;
+      font-size: 12px;
+      cursor: pointer;
+      font-family: 'DM Sans', sans-serif;
+      transition: all 0.2s;
+      color: var(--text);
+    }
+    .quick-signal-btn:hover {
+      background: var(--green-pale);
+      border-color: var(--green);
+      color: var(--green-dark);
+    }
+
+    /* ---- Save button ---- */
+    .save-bar {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: #fff;
+      border-top: 1px solid var(--border);
+      padding: 14px 20px;
+      z-index: 50;
+    }
+    .save-bar .btn-primary { max-width: 520px; margin: 0 auto; display: block; }
+
+    /* ---- Success toast ---- */
+    .toast {
+      position: fixed;
+      bottom: 90px;
+      left: 50%; transform: translateX(-50%);
+      background: #1e293b;
+      color: #fff;
+      padding: 12px 22px;
+      border-radius: 99px;
+      font-size: 14px;
+      font-weight: 500;
+      z-index: 600;
+      opacity: 0;
+      transition: opacity 0.3s;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+    .toast.show { opacity: 1; }
+
+    /* ---- Live indicator ---- */
+    .live-dot {
+      display: inline-block;
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--green-light);
+      margin-right: 5px;
+      animation: blink 1.4s ease-in-out infinite;
+    }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+  </style>
+</head>
+<body>
+
+<!-- AppBar -->
+<div class="appbar" id="appbar" style="background:var(--green)">
+  <button class="back-btn" onclick="history.back()">‹</button>
+  <h2 id="page-title">Gestion</h2>
+  <div style="width:40px"></div>
+</div>
+
+<!-- Content -->
+<div class="page-content">
+
+  <!-- Place Header -->
+  <div class="place-header-card" id="place-header">
+    <div class="ph-icon" id="ph-icon" style="background:#dcfce7">📍</div>
+    <div>
+      <div class="ph-name" id="ph-name">Chargement...</div>
+      <div class="ph-type" id="ph-type">—</div>
+      <div style="margin-top:4px;font-size:12px">
+        <span class="live-dot"></span>
+        <span style="color:var(--green);font-weight:600">Temps réel activé</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Counter Card -->
+  <div class="counter-card">
+    <div class="counter-label">👥 Nombre de personnes actuellement</div>
+    <div class="counter-display" id="counter-display" style="color:var(--green)">0</div>
+    <div class="counter-subtitle">personnes dans l'établissement</div>
+    <div class="counter-btns">
+      <button class="counter-btn minus" onclick="adjustCounter(-1)" title="Retirer une personne">−</button>
+      <button class="counter-btn reset" onclick="resetCounter()" title="Remettre à zéro">↺</button>
+      <button class="counter-btn plus"  onclick="adjustCounter(+1)" title="Ajouter une personne">+</button>
+    </div>
+  </div>
+
+  <!-- Status Section -->
+  <p class="section-title">📊 Statut de l'établissement</p>
+
+  <div class="status-grid">
+    <div class="status-option" id="opt-faible" onclick="selectStatus('faible')"
+         style="border-color:#16a34a">
+      <div class="so-icon">🟢</div>
+      <div class="so-label" style="color:#16a34a">Faible</div>
+      <div class="so-desc">Peu d'attente</div>
+    </div>
+    <div class="status-option" id="opt-moyen" onclick="selectStatus('moyen')">
+      <div class="so-icon">🟠</div>
+      <div class="so-label" style="color:#f97316">Moyen</div>
+      <div class="so-desc">Attente modérée</div>
+    </div>
+    <div class="status-option" id="opt-plein" onclick="selectStatus('plein')">
+      <div class="so-icon">🔴</div>
+      <div class="so-label" style="color:#ef4444">Plein</div>
+      <div class="so-desc">Longue attente</div>
+    </div>
+    <div class="status-option" id="opt-hors_service" onclick="selectStatus('hors_service')">
+      <div class="so-icon">⚫</div>
+      <div class="so-label" style="color:#94a3b8">Hors service</div>
+      <div class="so-desc">Fermé / indisponible</div>
+    </div>
+  </div>
+
+  <!-- Signal Section -->
+  <p class="section-title">📢 Signalement aux utilisateurs</p>
+
+  <div class="signal-card">
+    <div class="quick-signals">
+      <button class="quick-signal-btn" onclick="setSignal('⚠️ Panne de système en cours')">⚠️ Panne système</button>
+      <button class="quick-signal-btn" onclick="setSignal('🔒 Fermeture exceptionnelle aujourd\'hui')">🔒 Fermeture exceptionnelle</button>
+      <button class="quick-signal-btn" onclick="setSignal('⏳ Délai d\'attente estimé : 30 min')">⏳ Délai d'attente</button>
+      <button class="quick-signal-btn" onclick="setSignal('🛠️ Maintenance en cours')">🛠️ Maintenance</button>
+      <button class="quick-signal-btn" onclick="setSignal('')">✖ Effacer le signal</button>
+    </div>
+
+    <textarea
+      id="problem-input"
+      rows="3"
+      placeholder="Écrivez un message pour les utilisateurs (ex: guichet 3 fermé, problème réseau...)">
+    </textarea>
+  </div>
+
+  <!-- Spacer for fixed save bar -->
+  <div style="height: 30px"></div>
+</div>
+
+<!-- Save bar -->
+<div class="save-bar">
+  <button class="btn btn-primary" id="save-btn" onclick="saveAll()">
+    💾 Enregistrer les modifications
+  </button>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast">✅ Modifications sauvegardées !</div>
+
+<script type="module">
+  import {
+    db, doc, onSnapshot, setDoc,
+    statusColor, getParam
+  } from "../js/firebase.js";
+
+  // ---- Read placeId from URL ----
+  const placeId = getParam("id");
+  if (!placeId) { window.location.href = "map_gest.html"; }
+
+  let currentCounter = 0;
+  let currentStatus  = "faible";
+  let localCounter   = null; // tracks local edits before save
+
+  const statusColors = {
+    faible:      "#16a34a",
+    moyen:       "#f97316",
+    plein:       "#ef4444",
+    hors_service:"#94a3b8",
+  };
+  const statusEmojis = {
+    faible: "🟢", moyen: "🟠", plein: "🔴", hors_service: "⚫"
+  };
+
+  // ---- Real-time listener ----
+  onSnapshot(doc(db, "places", placeId), (snap) => {
+    if (!snap.exists()) {
+      alert("Établissement introuvable dans Firestore.");
+      window.location.href = "map_gest.html";
+      return;
+    }
+
+    const data = snap.data();
+    const name   = data.name || placeId;
+    const type   = data.type || "";
+    const status = data.status || "faible";
+    const count  = data.counter ?? 0;
+    const color  = statusColors[status] || "#16a34a";
+
+    // Sync counter only if no local edit pending
+    if (localCounter === null) {
+      currentCounter = count;
+      updateCounterDisplay(count, color);
+    }
+    currentStatus = status;
+
+    // AppBar
+    document.getElementById("appbar").style.background = color;
+    document.getElementById("chat-fab-color")?.style.setProperty("background", color);
+
+    // Header
+    document.getElementById("page-title").textContent = name;
+    document.getElementById("ph-name").textContent = name;
+    document.getElementById("ph-type").textContent = type;
+    document.getElementById("ph-icon").style.background = color + "25";
+    document.getElementById("ph-icon").textContent = type === "Banque" ? "🏦" : type === "Poste" ? "📮" : "📍";
+    document.getElementById("place-header").style.borderLeftColor = color;
+
+    // Status buttons
+    selectStatus(status, false);
+
+    // Problem text (don't overwrite if user is typing)
+    const ta = document.getElementById("problem-input");
+    if (document.activeElement !== ta) {
+      ta.value = data.problem || "";
+    }
+  });
+
+  // ---- Counter UI ----
+  function updateCounterDisplay(count, color) {
+    const el = document.getElementById("counter-display");
+    el.textContent = count;
+    el.style.color = color || statusColors[currentStatus] || "#16a34a";
+  }
+
+  window.adjustCounter = (delta) => {
+    const newVal = Math.max(0, (localCounter ?? currentCounter) + delta);
+    localCounter = newVal;
+    updateCounterDisplay(newVal);
+  };
+
+  window.resetCounter = () => {
+    localCounter = 0;
+    updateCounterDisplay(0);
+  };
+
+  // ---- Status selection ----
+  const statusOptions = ["faible", "moyen", "plein", "hors_service"];
+
+  window.selectStatus = (status, updateVar = true) => {
+    if (updateVar) currentStatus = status;
+
+    statusOptions.forEach((s) => {
+      const el = document.getElementById(`opt-${s}`);
+      if (!el) return;
+      const color = statusColors[s];
+      if (s === status) {
+        el.style.borderColor   = color;
+        el.style.background    = color + "15";
+        el.style.boxShadow     = `0 0 0 3px ${color}30`;
+      } else {
+        el.style.borderColor  = "var(--border)";
+        el.style.background   = "#fff";
+        el.style.boxShadow    = "none";
+      }
+    });
+
+    // Update counter color
+    const counterEl = document.getElementById("counter-display");
+    counterEl.style.color = statusColors[status] || "#16a34a";
+  };
+
+  // ---- Quick signal ----
+  window.setSignal = (text) => {
+    document.getElementById("problem-input").value = text;
+  };
+
+  // ---- Save all to Firestore ----
+  window.saveAll = async () => {
+    const btn = document.getElementById("save-btn");
+    btn.disabled = true;
+    btn.innerHTML = `<span class="spinner"></span> Sauvegarde...`;
+
+    try {
+      const counter = localCounter ?? currentCounter;
+      const problem = document.getElementById("problem-input").value.trim();
+
+      await setDoc(doc(db, "places", placeId), {
+        status:  currentStatus,
+        counter: counter,
+        problem: problem,
+      }, { merge: true });
+
+      // Reset local counter after save
+      currentCounter = counter;
+      localCounter = null;
+
+      showToast("✅ Modifications sauvegardées !");
+    } catch (err) {
+      console.error(err);
+      showToast("❌ Erreur : " + err.message);
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = "💾 Enregistrer les modifications";
+    }
+  };
+
+  // ---- Toast ----
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    setTimeout(() => t.classList.remove("show"), 3000);
+  }
+</script>
+
+</body>
+</html>
